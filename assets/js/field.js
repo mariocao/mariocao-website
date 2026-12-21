@@ -5,6 +5,7 @@
 //
 // The first message leaves from the logo. Wherever a message passes, the
 // halftone portrait lights up for a moment, as if it were part of the network.
+// The logo and the photo send messages when clicked; Space sends one too.
 
 (() => {
     const FANOUT = 3;
@@ -43,7 +44,7 @@
     let latest = null;           // the message the readout talks about
     let nextId = 1;
     let frame = 0;
-    let ring = null;             // the ring that leaves the logo when it sends
+    let ring = null;             // the ring that leaves the logo or the photo when it sends
 
     const fmt = new Intl.NumberFormat('en');
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -201,7 +202,7 @@
     // --- Readout --------------------------------------------------------------
 
     // One short line, always visible; the detail opens on hover, focus or tap.
-    const AGAIN = 'Click the field or the logo to send another.';
+    const AGAIN = 'Click anywhere, or press Space, to send another.';
 
     function say(short, detail) {
         statusEl.textContent = short;
@@ -211,7 +212,7 @@
     function describeIdle() {
         const down = nodes.filter((n) => n.down).length;
         say(`A gossip network of ${fmt.format(nodes.length)} nodes.`,
-            `${down} of them are down (crossed out). Click the field or the logo to broadcast.`);
+            `${down} of them are down (crossed out). Click anywhere, or press Space, to broadcast.`);
     }
 
     function describe(m) {
@@ -219,7 +220,7 @@
         // While gossiping, screen readers wait for the result instead of hearing every count.
         statusEl.setAttribute('aria-busy', String(!m.finished));
         if (!m.finished) {
-            say(`Gossiping: ${fmt.format(m.reached)} nodes have it.`,
+            say(`Gossiping: ${m.reached === 1 ? '1 node has' : `${fmt.format(m.reached)} nodes have`} it.`,
                 `Out of ${fmt.format(m.alive)} live nodes; ${down} are down. ${AGAIN}`);
             return;
         }
@@ -371,16 +372,16 @@
             }
         }
 
-        // The logo sending: one ring that widens and fades.
+        // The logo or photo sending: one ring that widens and fades.
         if (ring) {
-            const k = (now - ring.t) / 900;
+            const k = Math.max(0, (now - ring.t) / 900);
             if (k >= 1) {
                 ring = null;
             } else {
                 ctx.strokeStyle = `rgba(${COLOR.accent}, ${0.6 * (1 - k)})`;
                 ctx.lineWidth = 1.2;
                 ctx.beginPath();
-                ctx.arc(ring.x, ring.y, 18 + 70 * (1 - (1 - k) ** 2), 0, Math.PI * 2);
+                ctx.arc(ring.x, ring.y, ring.from + ring.grow * (1 - (1 - k) ** 2), 0, Math.PI * 2);
                 ctx.stroke();
             }
         }
@@ -459,9 +460,41 @@
         mark.classList.remove('pulse');
         void mark.getBoundingClientRect();  // restart the CSS animation
         mark.classList.add('pulse');
-        ring = { x, y, t: performance.now() };
+        ring = { x, y, t: performance.now(), from: 18, grow: 70 };
         broadcast(nearest(x, y));
     }
+
+    // The photo sends too: it lights up all at once, and the wave leaves from your face.
+    function sendFromPhoto() {
+        const figure = portrait.figure;
+        if (!figure) return broadcast(null);
+        const b = figure.getBoundingClientRect();
+        const x = b.left + b.width / 2, y = b.top + b.height / 2;
+        const now = performance.now();
+        for (const d of portrait.dots) d.flashAt = now;
+        portrait.lit = true;
+        ring = { x, y, t: now, from: b.width * 0.55, grow: 90 };
+        broadcast(nearest(x, y));
+    }
+
+    if (portrait.figure) {
+        portrait.figure.addEventListener('click', (e) => {
+            sendFromPhoto();
+            if (e.detail) portrait.figure.blur();
+        });
+        portrait.figure.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendFromPhoto(); }
+        });
+    }
+
+    // Space sends one from a random node, unless a link or button has the focus.
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+        const el = document.activeElement;
+        if (el && el !== document.body && el !== document.documentElement) return;
+        e.preventDefault();
+        broadcast(null);
+    });
 
     if (mark) {
         mark.addEventListener('click', (e) => {
@@ -485,6 +518,16 @@
     preparePortrait();
     // Re-measure once the web font has settled the text boxes.
     document.fonts && document.fonts.ready.then(measureMasks);
+
+    // For whoever opens the developer tools.
+    window.gossip = () => { broadcast(null); return 'Sent. Watch the page.'; };
+    console.log(
+        '%cHi, fellow dev 👋%c\n\nThe dots behind this page run a real push-gossip protocol: each node ' +
+        'forwards a message to 3 peers, about 2 in 100 are crashed, and a few links jump far.\n' +
+        'Read it at /assets/js/field.js, or type gossip() here to send one.\n\nMario, https://github.com/mariocao',
+        'font: 600 16px system-ui, sans-serif; color: #e6dc72;',
+        'font: 13px system-ui, sans-serif; line-height: 1.5;',
+    );
 
     // One broadcast on arrival, from the logo. Skipped when the visitor prefers reduced motion.
     if (!reduceMotion.matches) setTimeout(sendFromLogo, 900);

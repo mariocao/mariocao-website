@@ -126,6 +126,19 @@ body::after {
     aspect-ratio: 1;
     margin-bottom: 1.5rem;
     background: var(--ground);
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* The photo can send messages too; keyboard users get a visible ring. */
+.portrait:focus {
+    outline: none;
+}
+
+.portrait:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 2px;
 }
 
 /* Fallback before the halftone is drawn (or without JavaScript): a duotone print. */
