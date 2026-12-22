@@ -67,6 +67,7 @@ body::after {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: clamp(1.5rem, 5vw, 2rem);    /* keeps the logo clear of the photo when the screen is short */
     padding: var(--gutter);
     pointer-events: none;
 }
