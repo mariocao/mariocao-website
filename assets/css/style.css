@@ -29,18 +29,13 @@
     padding: 0;
 }
 
-html,
-body {
-    height: 100%;
-}
-
 body {
     min-height: 100svh;
     color: var(--paper);
     background:
         radial-gradient(120% 90% at 30% 35%, transparent 40%, var(--edge) 100%),
         var(--ground);
-    overflow: hidden;
+    overflow-x: hidden;    /* scroll down when the page is taller than the screen, e.g. a phone held sideways */
     -webkit-font-smoothing: antialiased;
 }
 
@@ -400,10 +395,6 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
-    body {
-        overflow: auto;
-    }
-
     .intro {
         padding-bottom: 7.5rem;
     }
@@ -417,6 +408,22 @@ button:focus-visible {
         max-width: none;
         align-items: flex-start;
         text-align: left;
+    }
+}
+
+/* Phones held sideways: little height, so a smaller photo and name. */
+@media (orientation: landscape) and (max-height: 520px) {
+    .portrait {
+        width: 6.5rem;
+        margin-bottom: 1rem;
+    }
+
+    h1 {
+        font-size: clamp(2.5rem, 15vh, 4.5rem);
+    }
+
+    .lede {
+        margin-top: 1.25rem;
     }
 }
 
