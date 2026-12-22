@@ -5,6 +5,10 @@
     --paper-rgb: 232, 236, 240;
     --wash-rgb: 134, 151, 172;
     --accent-rgb: 230, 220, 114;
+    /* The rival values in a consensus run, next to the yellow accent. */
+    --vote-blue-rgb: 124, 178, 236;
+    --vote-coral-rgb: 236, 142, 128;
+    --vote-mint-rgb: 122, 208, 168;
 
     --ground: rgb(var(--ground-rgb));
     --edge: rgb(var(--edge-rgb));
@@ -80,19 +84,18 @@ body::after {
 .mark {
     width: 2.25rem;
     height: 2.25rem;
-    fill: none;
-    stroke: var(--paper);
-    stroke-width: 1.4;
+    fill: var(--wash);    /* solid like the favicon, but in the quiet colour so the name leads */
 }
 
 /* The logo is where messages start: clickable, and it pulses when it sends. */
 .mark {
     pointer-events: auto;
     cursor: pointer;
-    transition: transform .3s;
+    transition: transform .3s, fill .2s;
 }
 
 .mark:hover {
+    fill: var(--paper);
     transform: scale(1.06);
 }
 
@@ -111,9 +114,9 @@ body::after {
 }
 
 @keyframes pulse {
-    0% { stroke: var(--accent); transform: scale(1); }
-    18% { stroke: var(--accent); transform: scale(1.14); }
-    100% { stroke: var(--paper); transform: scale(1); }
+    0% { fill: var(--accent); transform: scale(1); }
+    18% { fill: var(--accent); transform: scale(1.14); }
+    100% { fill: var(--wash); transform: scale(1); }
 }
 
 .intro {
@@ -223,28 +226,51 @@ h1 {
 .links {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem 1.75rem;
-    margin-top: 1.5rem;
+    gap: .25rem 1.25rem;
+    margin-top: 1.75rem;
     list-style: none;
     width: fit-content;
 }
 
+/* Icons only; the name appears under the mark on hover or keyboard focus. */
 .links a {
-    display: inline-block;
-    padding: .2rem 0;
-    color: var(--wash);
-    font-size: 1rem;
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-color: rgba(var(--wash-rgb), .35);
-    text-decoration-thickness: 1px;
-    text-underline-offset: .3em;
-    transition: color .2s, text-decoration-color .2s;
+    position: relative;
+    display: block;
+    padding: .55rem;
+    margin: -.55rem;
+    color: rgba(var(--paper-rgb), .8);
+    transition: color .2s;
 }
 
-.links a:hover {
-    color: var(--paper);
-    text-decoration-color: var(--accent);
+.links svg {
+    display: block;
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: currentColor;
+}
+
+.links a::after {
+    content: attr(aria-label);
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translate(-50%, -.1rem);
+    font-size: .75rem;
+    white-space: nowrap;
+    color: var(--wash);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+}
+
+.links a:hover,
+.links a:focus-visible {
+    color: var(--accent);
+}
+
+.links a:hover::after,
+.links a:focus-visible::after {
+    opacity: 1;
 }
 
 a:focus-visible,
@@ -289,6 +315,25 @@ button:focus-visible {
     border-radius: 2px;
 }
 
+.tally {
+    display: none;
+    width: 8rem;
+    height: 3px;
+    margin-bottom: .5rem;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.tally span {
+    width: 25%;
+    height: 100%;
+    transition: width .15s linear;
+}
+
+.readout.voting .tally {
+    display: flex;
+}
+
 #detail {
     max-height: 0;
     overflow: hidden;
@@ -297,10 +342,32 @@ button:focus-visible {
     transition: max-height .25s ease, opacity .25s ease, transform .25s ease;
 }
 
+/* What to press next: smaller, on its own line, with keys drawn as caps. */
+#detail .keys {
+    display: block;
+    margin-top: .3rem;
+    font-size: .8125rem;
+    color: rgba(var(--wash-rgb), .85);
+}
+
+#detail kbd {
+    display: inline-block;
+    min-width: 1.35em;
+    padding: 0 .3em;
+    font: inherit;
+    font-size: .75rem;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--paper);
+    border: 1px solid rgba(var(--wash-rgb), .45);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+}
+
 .readout:hover #detail,
 .readout:focus-within #detail,
 .readout.open #detail {
-    max-height: 8em;
+    max-height: 10em;
     margin-bottom: .35rem;
     opacity: 1;
     transform: none;
@@ -355,6 +422,7 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
     .links a,
+    .links a::after,
     .mark,
     #detail {
         transition: none;
